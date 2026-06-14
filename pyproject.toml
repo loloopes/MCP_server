@@ -23,4 +23,5 @@ dependencies = [
     "langchain-google-genai==2.0.10",
     "black>=25.1.0",
     "trino",
+    "uvicorn>=0.30.0",
 ]

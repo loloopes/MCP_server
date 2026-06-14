@@ -116,14 +116,14 @@ def list_schemas(catalog: str) -> dict[str, Any]:
 
 
 @mcp.tool()
-def list_tables(schema: str) -> dict[str, Any]:
-    """List tables in the selected or configured Trino schema."""
-    selected_schema = schema.strip()
+def list_tables(schema_name: str) -> dict[str, Any]:
+    """List tables in a Trino schema (catalog.schema or schema with TRINO_CATALOG set)."""
+    selected_schema = schema_name.strip()
     selected_catalog = (os.getenv("TRINO_CATALOG") or "").strip()
 
     if not selected_schema:
         raise ValueError(
-            "schema is required. Pass a schema name like 'iceberg.forecast'."
+            "schema_name is required. Pass a name like 'iceberg.forecast'."
         )
     if "." not in selected_schema and selected_catalog:
         selected_schema = f"{selected_catalog}.{selected_schema}"
@@ -144,5 +144,32 @@ def describe_table(table: str) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    print("Starting Trino MCP...", file=sys.stderr)
-    mcp.run()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Trino MCP server")
+    parser.add_argument(
+        "--transport",
+        choices=("stdio", "sse"),
+        default=os.getenv("MCP_TRANSPORT", "stdio"),
+        help="stdio for Cursor; sse for Jupyter on Windows (default: MCP_TRANSPORT or stdio)",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=int(os.getenv("MCP_PORT", "8765")),
+        help="HTTP port when using sse (default: MCP_PORT or 8765)",
+    )
+    parser.add_argument(
+        "--host",
+        default=os.getenv("MCP_HOST", "127.0.0.1"),
+        help="Bind host when using sse",
+    )
+    args = parser.parse_args()
+
+    mcp.settings.host = args.host
+    mcp.settings.port = args.port
+
+    print(f"Starting Trino MCP ({args.transport})...", file=sys.stderr)
+    if args.transport == "sse":
+        print(f"SSE endpoint: http://{args.host}:{args.port}/sse", file=sys.stderr)
+    mcp.run(transport=args.transport)

@@ -52,6 +52,17 @@ python trino_mcp.py
 
 The process writes `Starting Trino MCP...` to stderr and runs the MCP transport (stdio) via FastMCP’s `mcp.run()`.
 
+### SSE mode (Jupyter on Windows)
+
+Windows notebooks cannot spawn stdio MCP subprocesses reliably. Run the server in **WSL** and connect over HTTP:
+
+```bash
+cd /mnt/c/Users/guslc/project/mcp
+.venv/bin/python trino_mcp.py --transport sse --port 8765
+```
+
+In `llm/api/.env` set `TRINO_MCP_SSE_URL=http://127.0.0.1:8765/sse`, then run the LangChain notebook cell.
+
 ### Wiring into Cursor (example)
 
 Add a server entry that launches this script with the same Python environment where `mcp` and `trino` are installed, and ensure `TRINO_*` variables are available (inline `env` or a loaded `.env`—depending on how you start the process).
@@ -93,7 +104,7 @@ All tools that run SQL share `_fetch_query`, which returns:
 | `query(sql, max_rows=100)` | Arbitrary Trino SQL read path; primary interface for structured/semi-structured extraction |
 | `list_catalogs()` | `SHOW CATALOGS` |
 | `list_schemas(catalog)` | `SHOW SCHEMAS FROM "<catalog>"` with safe identifier quoting |
-| `list_tables(schema)` | `SHOW TABLES FROM "<catalog.schema>"` (optional `TRINO_CATALOG` prefix when schema has no dot) |
+| `list_tables(schema_name)` | `SHOW TABLES FROM "<catalog.schema>"` (optional `TRINO_CATALOG` prefix when schema_name has no dot) |
 | `describe_table(table)` | `DESCRIBE "<catalog.schema.table>"` for column names/types |
 
 Identifiers are passed through `_quote_identifier_path`, which splits on `.` and emits double-quoted segments—reducing accidental injection when composing `SHOW`/`DESCRIBE` statements.

@@ -20,6 +20,14 @@ def _env_bool(name: str, default: bool = True) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
+def _request_timeout() -> float:
+    raw = (os.getenv("TRINO_REQUEST_TIMEOUT") or "600").strip()
+    try:
+        return max(30.0, float(raw))
+    except ValueError:
+        return 600.0
+
+
 def _get_connection() -> trino.dbapi.Connection:
     host = os.getenv("TRINO_HOST")
     user = os.getenv("TRINO_USER")
@@ -39,6 +47,7 @@ def _get_connection() -> trino.dbapi.Connection:
         http_scheme=os.getenv("TRINO_HTTP_SCHEME", "https" if password else "http"),
         auth=auth,
         verify=_env_bool("TRINO_VERIFY_SSL", True),
+        request_timeout=_request_timeout(),
     )
 
 
